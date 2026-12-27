@@ -1,0 +1,2995 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Duruşma Ajandası" />
+  <title>Duruşma Ajandası — Dijital Duruşma Takip Uygulaması</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f6f7f9;
+      color: #0f172a;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-card {
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .print-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-20 sm:pb-0">
+  <!-- Üst Başlık / Navigasyon -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex h-16 items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-amber-400 shadow-sm">
+            <i data-lucide="scale" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+              Duruşma Ajandası
+            </h1>
+            <p class="truncate text-xs text-slate-500" id="headerDateLabel">
+              Hukuk Bürosu Duruşma Takip Sistemi
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="openExcelImportBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-100 sm:px-3 sm:text-sm"
+          >
+            <i data-lucide="file-up" class="h-4 w-4 text-emerald-700"></i>
+            <span class="hidden sm:inline">Excel Yükle</span>
+          </button>
+
+          <div class="relative">
+            <button
+              id="dataMenuBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 sm:px-3 sm:text-sm"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              <i data-lucide="download" class="h-4 w-4 text-slate-500"></i>
+              <span class="hidden sm:inline">Veri</span>
+            </button>
+            <div
+              id="dataMenu"
+              class="hidden absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-40"
+            >
+              <button
+                id="menuExcelImportBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+              >
+                <i data-lucide="file-up" class="h-4 w-4 text-emerald-600"></i>
+                Excel İçe Aktar (.xlsx)
+              </button>
+              <button
+                id="exportXlsxBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <i data-lucide="file-spreadsheet" class="h-4 w-4 text-emerald-600"></i>
+                Excel İndir (.xlsx)
+              </button>
+              <button
+                id="downloadTemplateBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <i data-lucide="file-down" class="h-4 w-4 text-teal-600"></i>
+                Örnek Excel Şablonu
+              </button>
+              <button
+                id="exportCsvBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <i data-lucide="table" class="h-4 w-4 text-slate-500"></i>
+                CSV İndir
+              </button>
+              <button
+                id="exportJsonBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <i data-lucide="file-json" class="h-4 w-4 text-blue-600"></i>
+                Yedek Al (JSON)
+              </button>
+              <label
+                class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <i data-lucide="upload" class="h-4 w-4 text-amber-600"></i>
+                Yedek Yükle (JSON)
+                <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button
+                id="printBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+              >
+                <i data-lucide="printer" class="h-4 w-4 text-slate-500"></i>
+                Duruşma Listesini Yazdır
+              </button>
+              <div class="my-1 border-t border-slate-100"></div>
+              <button
+                id="resetDemoBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50"
+              >
+                <i data-lucide="rotate-ccw" class="h-4 w-4 text-slate-400"></i>
+                Örnek Verileri Yükle
+              </button>
+              <button
+                id="clearAllBtn"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"
+              >
+                <i data-lucide="trash-2" class="h-4 w-4 text-rose-500"></i>
+                Tüm Kayıtları Sil
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="addHearingBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 sm:px-4 sm:text-sm"
+          >
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            <span>Yeni Duruşma</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 print-container">
+    <!-- Yazdırma Başlığı -->
+    <div class="hidden print:block mb-4 border-b border-slate-300 pb-3">
+      <h1 class="text-xl font-bold text-slate-900">Duruşma Listesi</h1>
+      <p class="text-sm text-slate-600" id="printSubtitle"></p>
+    </div>
+
+    <!-- Özet KPI Kartları -->
+    <section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 no-print">
+      <button
+        type="button"
+        data-quick-filter="today"
+        class="kpi-btn group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300 hover:shadow"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Bugün</span>
+          <span class="rounded-lg bg-slate-100 p-1.5 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition">
+            <i data-lucide="calendar-clock" class="h-4 w-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiToday" class="text-2xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-500">duruşma</span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        data-quick-filter="week"
+        class="kpi-btn group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300 hover:shadow"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Bu Hafta</span>
+          <span class="rounded-lg bg-blue-50 p-1.5 text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition">
+            <i data-lucide="calendar-range" class="h-4 w-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiWeek" class="text-2xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-500">duruşma</span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        data-quick-filter="upcoming"
+        class="kpi-btn group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300 hover:shadow"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Yaklaşan</span>
+          <span class="rounded-lg bg-emerald-50 p-1.5 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition">
+            <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiUpcoming" class="text-2xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-500">aktif dosya</span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        data-quick-filter="needsPrep"
+        class="kpi-btn group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-300 hover:shadow"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-500">Hazırlık Bekleyen</span>
+          <span class="rounded-lg bg-amber-50 p-1.5 text-amber-700 group-hover:bg-amber-600 group-hover:text-white transition">
+            <i data-lucide="clipboard-list" class="h-4 w-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiNeedsPrep" class="text-2xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-500">eksik adım</span>
+        </div>
+      </button>
+    </section>
+
+    <!-- Araç Çubuğu: Görünüm Seçici + Arama + Filtreler -->
+    <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm no-print">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <!-- Görünüm Sekmeleri -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start">
+          <button
+            type="button"
+            data-view="list"
+            class="view-tab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm"
+          >
+            <i data-lucide="list" class="h-4 w-4"></i>
+            Liste
+          </button>
+          <button
+            type="button"
+            data-view="week"
+            class="view-tab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm"
+          >
+            <i data-lucide="columns-3" class="h-4 w-4"></i>
+            Haftalık
+          </button>
+          <button
+            type="button"
+            data-view="calendar"
+            class="view-tab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm"
+          >
+            <i data-lucide="calendar" class="h-4 w-4"></i>
+            Takvim
+          </button>
+        </div>
+
+        <!-- Arama ve Filtreler -->
+        <div class="flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
+          <div class="relative flex-1 sm:min-w-[220px] sm:max-w-xs">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Esas no, müvekkil, mahkeme ara..."
+              class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+
+          <select
+            id="rangeFilter"
+            class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+          >
+            <option value="all">Tüm Tarihler</option>
+            <option value="upcoming">Yaklaşanlar</option>
+            <option value="today">Bugün</option>
+            <option value="week">Bu Hafta</option>
+            <option value="month">Bu Ay</option>
+            <option value="past">Geçmiş</option>
+            <option value="needsPrep">Hazırlık Bekleyen</option>
+          </select>
+
+          <select
+            id="typeFilter"
+            class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+          >
+            <option value="">Tüm Duruşma Türleri</option>
+          </select>
+
+          <select
+            id="statusFilter"
+            class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+          >
+            <option value="">Tüm Durumlar</option>
+          </select>
+
+          <button
+            id="clearFiltersBtn"
+            type="button"
+            class="hidden items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+          >
+            <i data-lucide="x" class="h-3.5 w-3.5"></i>
+            Temizle
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- İçerik Alanı -->
+    <section id="viewContainer" class="mt-5"></section>
+  </main>
+
+  <!-- Duruşma Ekle / Düzenle Modalı -->
+  <div
+    id="hearingModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm no-print"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-amber-400">
+            <i data-lucide="gavel" class="h-4 w-4"></i>
+          </span>
+          <h2 id="modalTitle" class="text-base font-bold text-slate-900">Yeni Duruşma Ekle</h2>
+        </div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+        >
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <form id="hearingForm" class="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin">
+        <input type="hidden" id="editingId" />
+        <input type="hidden" id="rescheduleFromId" />
+
+        <div id="rescheduleBanner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          Mevcut duruşma <strong>Ertelendi</strong> olarak işaretlenecek ve yeni tarih için bu kayıt oluşturulacaktır.
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="fDate" class="mb-1 block text-xs font-semibold text-slate-700">Duruşma Tarihi *</label>
+            <input
+              id="fDate"
+              type="date"
+              required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+          <div>
+            <label for="fTime" class="mb-1 block text-xs font-semibold text-slate-700">Saat *</label>
+            <input
+              id="fTime"
+              type="time"
+              required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="fCaseNo" class="mb-1 block text-xs font-semibold text-slate-700">Esas No *</label>
+            <input
+              id="fCaseNo"
+              type="text"
+              required
+              placeholder="Örn: 2025/412 E."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+          <div>
+            <label for="fType" class="mb-1 block text-xs font-semibold text-slate-700">Duruşma Türü *</label>
+            <select
+              id="fType"
+              required
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            ></select>
+          </div>
+        </div>
+
+        <div>
+          <label for="fCourt" class="mb-1 block text-xs font-semibold text-slate-700">Mahkeme Adı *</label>
+          <input
+            id="fCourt"
+            type="text"
+            required
+            placeholder="Örn: İzmir 5. Asliye Hukuk Mahkemesi"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="fCourthouse" class="mb-1 block text-xs font-semibold text-slate-700">Adliye / Bina</label>
+            <input
+              id="fCourthouse"
+              type="text"
+              placeholder="Örn: İzmir Adliyesi (Bayraklı)"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+          <div>
+            <label for="fRoom" class="mb-1 block text-xs font-semibold text-slate-700">Salon / Kat / Blok</label>
+            <input
+              id="fRoom"
+              type="text"
+              placeholder="Örn: C Blok, Kat 3, Salon 304"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="sm:col-span-2">
+            <label for="fClient" class="mb-1 block text-xs font-semibold text-slate-700">Müvekkil *</label>
+            <input
+              id="fClient"
+              type="text"
+              required
+              placeholder="Müvekkil adı / unvanı"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+          <div>
+            <label for="fClientRole" class="mb-1 block text-xs font-semibold text-slate-700">Sıfatı</label>
+            <select
+              id="fClientRole"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            >
+              <option value="Davacı">Davacı</option>
+              <option value="Davalı">Davalı</option>
+              <option value="Müdahil">Müdahil</option>
+              <option value="Sanık">Sanık</option>
+              <option value="Müşteki">Müşteki</option>
+              <option value="Katılan">Katılan</option>
+              <option value="Alacaklı">Alacaklı</option>
+              <option value="Borçlu">Borçlu</option>
+              <option value="Başvurucu">Başvurucu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="fOpponent" class="mb-1 block text-xs font-semibold text-slate-700">Karşı Taraf</label>
+            <input
+              id="fOpponent"
+              type="text"
+              placeholder="Karşı taraf adı / unvanı"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+          <div>
+            <label for="fLawyer" class="mb-1 block text-xs font-semibold text-slate-700">Sorumlu Avukat</label>
+            <input
+              id="fLawyer"
+              type="text"
+              placeholder="Örn: Av. Deniz Yılmaz"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="fStatus" class="mb-1 block text-xs font-semibold text-slate-700">Durum</label>
+            <select
+              id="fStatus"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            ></select>
+          </div>
+          <div>
+            <label for="fPriority" class="mb-1 block text-xs font-semibold text-slate-700">Öncelik</label>
+            <select
+              id="fPriority"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            >
+              <option value="normal">Normal</option>
+              <option value="high">Önemli</option>
+              <option value="urgent">Kritik / Acil</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="fNotes" class="mb-1 block text-xs font-semibold text-slate-700">Notlar, Beyanlar ve Ara Kararlar</label>
+          <textarea
+            id="fNotes"
+            rows="3"
+            placeholder="Duruşmada vurgulanacak hususlar, tanık isimleri, bilirkişi itirazları veya ara karar notları..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+          ></textarea>
+        </div>
+
+        <div>
+          <label for="fChecklist" class="mb-1 block text-xs font-semibold text-slate-700">
+            Hazırlık Kontrol Listesi
+            <span class="font-normal text-slate-400">(her satıra bir madde)</span>
+          </label>
+          <textarea
+            id="fChecklist"
+            rows="3"
+            placeholder="Vekaletname kontrolü&#10;Bilirkişi raporuna itiraz dilekçesi&#10;Tanıkların duruşmaya katılım teyidi"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+          ></textarea>
+        </div>
+      </form>
+
+      <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+        <button
+          id="cancelModalBtn"
+          type="button"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+        >
+          Vazgeç
+        </button>
+        <button
+          id="saveHearingBtn"
+          type="submit"
+          form="hearingForm"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+        >
+          <i data-lucide="check" class="h-4 w-4"></i>
+          Kaydet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Duruşma Detay Yan Paneli -->
+  <div
+    id="detailOverlay"
+    class="hidden fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-[1px] no-print"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div id="detailDrawer" class="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div class="min-w-0">
+          <p id="dCaseNo" class="text-xs font-semibold uppercase tracking-wider text-slate-500"></p>
+          <h2 id="dCourt" class="truncate text-base font-bold text-slate-900"></h2>
+        </div>
+        <button
+          id="closeDetailBtn"
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+        >
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div id="detailBody" class="flex-1 overflow-y-auto px-5 py-5 space-y-5 scrollbar-thin"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+        <div class="flex items-center gap-1.5">
+          <button
+            id="detailCopyBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+            Kopyala
+          </button>
+          <button
+            id="detailRescheduleBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+          >
+            <i data-lucide="calendar-plus" class="h-3.5 w-3.5"></i>
+            Ertele / Yeni Tarih
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="detailDeleteBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+          >
+            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+            Sil
+          </button>
+          <button
+            id="detailEditBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+          >
+            <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+            Düzenle
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onay Modalı (confirm() yerine) -->
+  <div
+    id="confirmModal"
+    class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm no-print"
+    role="alertdialog"
+    aria-modal="true"
+  >
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+          <i data-lucide="alert-triangle" class="h-5 w-5"></i>
+        </span>
+        <div>
+          <h3 id="confirmTitle" class="text-sm font-bold text-slate-900">Emin misiniz?</h3>
+          <p id="confirmMessage" class="mt-1 text-xs leading-relaxed text-slate-600"></p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button
+          id="confirmCancelBtn"
+          type="button"
+          class="rounded-lg border border-slate-300 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Vazgeç
+        </button>
+        <button
+          id="confirmOkBtn"
+          type="button"
+          class="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+        >
+          Onayla
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Excel İçe Aktarma Modalı -->
+  <div
+    id="excelModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm no-print"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="excelModalTitle"
+  >
+    <div class="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <i data-lucide="file-spreadsheet" class="h-4 w-4"></i>
+          </span>
+          <div>
+            <h2 id="excelModalTitle" class="text-base font-bold text-slate-900">Excel / CSV Duruşma Listesi Yükle</h2>
+            <p class="text-[11px] text-slate-500">.xlsx, .xls veya .csv dosyalarınızı sürükleyip bırakın ya da seçin</p>
+          </div>
+        </div>
+        <button
+          id="closeExcelModalBtn"
+          type="button"
+          class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+        >
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin">
+        <!-- Yükleme Alanı -->
+        <div
+          id="excelDropZone"
+          class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
+        >
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <i data-lucide="upload-cloud" class="h-6 w-6"></i>
+          </div>
+          <p class="mt-3 text-sm font-semibold text-slate-800">Excel dosyanızı buraya bırakın</p>
+          <p class="mt-1 text-xs text-slate-500">UYAP veya kendi duruşma takip tablonuz desteklenir (.xlsx, .xls, .csv)</p>
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800">
+              <i data-lucide="folder-open" class="h-4 w-4"></i>
+              Dosya Seç
+              <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+            <button
+              id="modalTemplateBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <i data-lucide="file-down" class="h-4 w-4 text-emerald-600"></i>
+              Örnek Şablon İndir
+            </button>
+          </div>
+        </div>
+
+        <!-- Yüklenen Dosya Ayarları & Önizleme -->
+        <div id="excelConfigArea" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-600"></i>
+                <p id="excelFileName" class="truncate text-sm font-bold text-emerald-950"></p>
+              </div>
+              <p id="excelRowSummary" class="mt-0.5 text-xs text-emerald-800"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="excelSheetSelect" class="text-xs font-semibold text-emerald-900 hidden" id="excelSheetLabel">Sayfa:</label>
+              <select
+                id="excelSheetSelect"
+                class="hidden rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none"
+              ></select>
+              <button
+                id="excelClearFileBtn"
+                type="button"
+                class="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+              >
+                Başka Dosya
+              </button>
+            </div>
+          </div>
+
+          <!-- Sütun Eşleştirme -->
+          <div>
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Sütun Eşleştirme</h3>
+              <span class="text-[11px] text-slate-400">Otomatik algılandı, gerekirse değiştirin</span>
+            </div>
+            <div id="excelMappingGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"></div>
+          </div>
+
+          <!-- Aktarım Modu -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <p class="mb-2 text-xs font-bold text-slate-700">İçe Aktarma Seçeneği</p>
+            <div class="flex flex-col gap-2 sm:flex-row sm:gap-5">
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-800">
+                <input type="radio" name="excelImportMode" value="append" checked class="h-4 w-4 text-slate-900 focus:ring-slate-900" />
+                <span><strong>Mevcut listeye ekle</strong> (yeni duruşmaları birleştir)</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-800">
+                <input type="radio" name="excelImportMode" value="replace" class="h-4 w-4 text-slate-900 focus:ring-slate-900" />
+                <span><strong>Listeyi değiştir</strong> (eski kayıtların yerine geçer)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Önizleme Tablosu -->
+          <div>
+            <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Önizleme (İlk 5 Satır)</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                <thead class="bg-slate-50 text-[11px] font-semibold text-slate-600">
+                  <tr>
+                    <th class="px-3 py-2">Tarih</th>
+                    <th class="px-3 py-2">Saat</th>
+                    <th class="px-3 py-2">Esas No</th>
+                    <th class="px-3 py-2">Mahkeme</th>
+                    <th class="px-3 py-2">Müvekkil</th>
+                    <th class="px-3 py-2">Tür</th>
+                  </tr>
+                </thead>
+                <tbody id="excelPreviewBody" class="divide-y divide-slate-100 bg-white text-slate-700"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+        <span id="excelValidCountLabel" class="text-xs font-medium text-slate-500">Dosya seçilmedi</span>
+        <div class="flex items-center gap-2">
+          <button
+            id="cancelExcelModalBtn"
+            type="button"
+            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            Vazgeç
+          </button>
+          <button
+            id="confirmExcelImportBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <i data-lucide="check" class="h-4 w-4"></i>
+            İçe Aktar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobil Alt Uygulama Çubuğu -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur sm:hidden no-print">
+    <button type="button" data-mobile-view="list" class="mobile-nav-btn flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium text-slate-600">
+      <i data-lucide="list" class="h-5 w-5"></i>
+      <span>Liste</span>
+    </button>
+    <button type="button" data-mobile-view="week" class="mobile-nav-btn flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium text-slate-600">
+      <i data-lucide="columns-3" class="h-5 w-5"></i>
+      <span>Haftalık</span>
+    </button>
+    <button type="button" id="mobileAddBtn" class="flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-amber-400 shadow-md">
+      <i data-lucide="plus" class="h-5 w-5"></i>
+    </button>
+    <button type="button" data-mobile-view="calendar" class="mobile-nav-btn flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium text-slate-600">
+      <i data-lucide="calendar" class="h-5 w-5"></i>
+      <span>Takvim</span>
+    </button>
+    <button type="button" id="mobileExcelBtn" class="flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium text-emerald-700">
+      <i data-lucide="file-up" class="h-5 w-5"></i>
+      <span>Excel</span>
+    </button>
+  </nav>
+
+  <!-- Toast Bildirim Alanı -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 no-print"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'durusma_ajandasi_v1';
+
+      const HEARING_TYPES = [
+        'Ön İnceleme',
+        'Tahkikat',
+        'Sözlü Yargılama',
+        'Karar',
+        'Keşif',
+        'Ceza Duruşması',
+        'Arabuluculuk',
+        'İstinaf / Yargıtay',
+        'İcra / Tetkik',
+        'Diğer'
+      ];
+
+      const STATUSES = [
+        'Planlandı',
+        'Hazır',
+        'Mazeret Verildi',
+        'Ertelendi',
+        'Tamamlandı'
+      ];
+
+      const STATUS_STYLES = {
+        'Planlandı': 'bg-slate-100 text-slate-700 border-slate-200',
+        'Hazır': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Mazeret Verildi': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Ertelendi': 'bg-orange-50 text-orange-700 border-orange-200',
+        'Tamamlandı': 'bg-blue-50 text-blue-700 border-blue-200'
+      };
+
+      const TYPE_DOT_COLORS = {
+        'Ön İnceleme': 'bg-indigo-500',
+        'Tahkikat': 'bg-blue-600',
+        'Sözlü Yargılama': 'bg-violet-600',
+        'Karar': 'bg-emerald-600',
+        'Keşif': 'bg-teal-600',
+        'Ceza Duruşması': 'bg-rose-600',
+        'Arabuluculuk': 'bg-amber-500',
+        'İstinaf / Yargıtay': 'bg-slate-700',
+        'İcra / Tetkik': 'bg-cyan-600',
+        'Diğer': 'bg-gray-500'
+      };
+
+      const PRIORITY_META = {
+        normal: { label: 'Normal', cls: 'text-slate-500 bg-slate-100' },
+        high: { label: 'Önemli', cls: 'text-amber-800 bg-amber-100' },
+        urgent: { label: 'Kritik', cls: 'text-rose-700 bg-rose-100' }
+      };
+
+      const MONTHS_TR = [
+        'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+        'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+      ];
+      const DAYS_TR_FULL = [
+        'Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'
+      ];
+      const DAYS_TR_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+
+      function toIsoDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseIsoDate(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(base, offset) {
+        const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+        return d;
+      }
+
+      function getMondayOfWeek(d) {
+        const day = d.getDay(); // 0 = Sun
+        const diff = day === 0 ? -6 : 1 - day;
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+      }
+
+      function formatLongDate(iso) {
+        const d = parseIsoDate(iso);
+        return `${d.getDate()} ${MONTHS_TR[d.getMonth()]} ${d.getFullYear()}, ${DAYS_TR_FULL[d.getDay()]}`;
+      }
+
+      function formatShortDate(iso) {
+        const d = parseIsoDate(iso);
+        return `${d.getDate()} ${MONTHS_TR[d.getMonth()]}`;
+      }
+
+      function uid() {
+        return 'h_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getTodayDate() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function buildDemoHearings() {
+        const today = getTodayDate();
+        const d = (offset) => toIsoDate(addDays(today, offset));
+        return [
+          {
+            id: 'demo_1',
+            date: d(1),
+            time: '09:30',
+            caseNo: '2025/418 E.',
+            court: 'İzmir 5. Asliye Hukuk Mahkemesi',
+            courthouse: 'İzmir Adliyesi (Bayraklı)',
+            room: 'C Blok, Kat 2, Salon 208',
+            client: 'Ege Yapı Teknolojileri A.Ş.',
+            clientRole: 'Davacı',
+            opponent: 'Kuzey Lojistik Ltd. Şti.',
+            type: 'Tahkikat',
+            status: 'Hazır',
+            lawyer: 'Av. Deniz Kaya',
+            priority: 'urgent',
+            notes: 'Ek bilirkişi raporundaki faiz başlangıç tarihine ilişkin beyanlarımız sunulacak. 2 adet tanık dinlenecek.',
+            checklist: [
+              { id: 'c1', text: 'Ek bilirkişi raporuna itiraz dilekçesi UYAP’tan gönderildi', done: true },
+              { id: 'c2', text: 'Tanıkların duruşma saati teyit edildi', done: true },
+              { id: 'c3', text: 'Müvekkile güncel hesap özeti iletildi', done: false }
+            ]
+          },
+          {
+            id: 'demo_2',
+            date: d(1),
+            time: '11:15',
+            caseNo: '2026/104 E.',
+            court: 'İzmir 3. İş Mahkemesi',
+            courthouse: 'İzmir Adliyesi (Bayraklı)',
+            room: 'A Blok, Kat 4, Salon 412',
+            client: 'Mert Arslan',
+            clientRole: 'Davacı',
+            opponent: 'Pera Gıda San. Tic. A.Ş.',
+            type: 'Ön İnceleme',
+            status: 'Planlandı',
+            lawyer: 'Av. Selin Demir',
+            priority: 'normal',
+            notes: 'Davalı tarafça sunulan SGK hizmet dökümü ile bordroların karşılaştırılması talep edilecek.',
+            checklist: [
+              { id: 'c4', text: 'Delil listesi ve tanık isimleri dosyada mevcut', done: true },
+              { id: 'c5', text: 'Sulh görüşmesi için müvekkilden alt limit alındı', done: false }
+            ]
+          },
+          {
+            id: 'demo_3',
+            date: d(2),
+            time: '10:00',
+            caseNo: '2024/892 E.',
+            court: 'Karşıyaka 2. Aile Mahkemesi',
+            courthouse: 'Karşıyaka Adliyesi',
+            room: 'Kat 3, Salon 305',
+            client: 'Zeynep Aydın',
+            clientRole: 'Davalı',
+            opponent: 'Emre Aydın',
+            type: 'Sözlü Yargılama',
+            status: 'Planlandı',
+            lawyer: 'Av. Deniz Kaya',
+            priority: 'high',
+            notes: 'Sosyal inceleme raporuna karşı son beyanlar. Velayet ve iştirak nafakası talepleri netleştirilecek.',
+            checklist: [
+              { id: 'c6', text: 'SİR raporundaki eksik noktalar özetlendi', done: true },
+              { id: 'c7', text: 'Nafaka emsal kararları eklendi', done: false }
+            ]
+          },
+          {
+            id: 'demo_4',
+            date: d(3),
+            time: '14:00',
+            caseNo: '2025/271 E.',
+            court: 'İzmir 12. Asliye Ceza Mahkemesi',
+            courthouse: 'İzmir Adliyesi (Bayraklı)',
+            room: 'B Blok, Kat 1, Salon 118',
+            client: 'Kerem Şahin',
+            clientRole: 'Katılan',
+            opponent: 'Murat K.',
+            type: 'Ceza Duruşması',
+            status: 'Mazeret Verildi',
+            lawyer: 'Av. Caner Öz',
+            priority: 'high',
+            notes: 'Aynı saatte başka ilde duruşma çakışması nedeniyle mesleki mazeret dilekçesi sunuldu; yeni gün beklenecek.',
+            checklist: [
+              { id: 'c8', text: 'Mesleki mazeret dilekçesi ve ekli duruşma zaptı yüklendi', done: true }
+            ]
+          },
+          {
+            id: 'demo_5',
+            date: d(5),
+            time: '09:45',
+            caseNo: '2025/630 E.',
+            court: 'İzmir 2. Asliye Ticaret Mahkemesi',
+            courthouse: 'İzmir Adliyesi (Bayraklı)',
+            room: 'C Blok, Kat 5, Salon 502',
+            client: 'Anadolu Medikal Sistemler A.Ş.',
+            clientRole: 'Davalı',
+            opponent: 'Ege Sağlık Yatırımları A.Ş.',
+            type: 'Karar',
+            status: 'Hazır',
+            lawyer: 'Av. Deniz Kaya',
+            priority: 'urgent',
+            notes: 'Son celse. Karar tefhim edilecek; istinaf süresi takibi için tutanak aynı gün alınacak.',
+            checklist: [
+              { id: 'c9', text: 'Kısa sözlü beyan notları hazır', done: true },
+              { id: 'c10', text: 'İstinaf süresi takvime işlenecek', done: false }
+            ]
+          },
+          {
+            id: 'demo_6',
+            date: d(8),
+            time: '13:30',
+            caseNo: '2026/045 E.',
+            court: 'Bornova Arabuluculuk Bürosu',
+            courthouse: 'İzmir Adliyesi Arabuluculuk Merkezi',
+            room: 'Oda 4',
+            client: 'Atlas Yazılım Ltd. Şti.',
+            clientRole: 'Başvurucu',
+            opponent: 'Nova E-Ticaret A.Ş.',
+            type: 'Arabuluculuk',
+            status: 'Planlandı',
+            lawyer: 'Av. Selin Demir',
+            priority: 'normal',
+            notes: 'Ticari uyuşmazlık kapsamında dava şartı arabuluculuk ilk toplantısı. Ödeme planı taslağı sunulacak.',
+            checklist: [
+              { id: 'c11', text: 'Özel yetkili vekaletname kontrol edildi', done: false },
+              { id: 'c12', text: 'Taksitli ödeme teklif tablosu hazırlandı', done: false }
+            ]
+          },
+          {
+            id: 'demo_7',
+            date: d(-2),
+            time: '10:30',
+            caseNo: '2025/112 E.',
+            court: 'İzmir 7. Sulh Hukuk Mahkemesi',
+            courthouse: 'İzmir Adliyesi (Bayraklı)',
+            room: 'A Blok, Kat 2, Salon 201',
+            client: 'Ayşe Yılmaz',
+            clientRole: 'Davacı',
+            opponent: 'Mehmet Aksoy',
+            type: 'Keşif',
+            status: 'Tamamlandı',
+            lawyer: 'Av. Caner Öz',
+            priority: 'normal',
+            notes: 'Taşınmaz başında fen ve inşaat bilirkişisi eşliğinde keşif tamamlandı. Rapor için 30 gün süre verildi.',
+            checklist: [
+              { id: 'c13', text: 'Keşif harcı yatırıldı', done: true },
+              { id: 'c14', text: 'Bilirkişi raporu süresi not edildi', done: true }
+            ]
+          }
+        ];
+      }
+
+      function loadHearings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const seeded = buildDemoHearings();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+            return seeded;
+          }
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed;
+        } catch (err) {
+          return buildDemoHearings();
+        }
+      }
+
+      function saveHearings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.hearings));
+        } catch (err) {
+          showToast('Kayıtlar tarayıcı belleğine yazılamadı.', 'error');
+        }
+      }
+
+      const todayDate = getTodayDate();
+
+      const state = {
+        hearings: loadHearings(),
+        view: 'list', // 'list' | 'week' | 'calendar'
+        search: '',
+        range: 'all',
+        type: '',
+        status: '',
+        weekStart: getMondayOfWeek(todayDate),
+        calYear: todayDate.getFullYear(),
+        calMonth: todayDate.getMonth(),
+        selectedCalDate: toIsoDate(todayDate),
+        activeDetailId: null,
+        pendingConfirm: null
+      };
+
+      // DOM Refleri
+      const els = {
+        headerDateLabel: document.getElementById('headerDateLabel'),
+        printSubtitle: document.getElementById('printSubtitle'),
+        kpiToday: document.getElementById('kpiToday'),
+        kpiWeek: document.getElementById('kpiWeek'),
+        kpiUpcoming: document.getElementById('kpiUpcoming'),
+        kpiNeedsPrep: document.getElementById('kpiNeedsPrep'),
+        searchInput: document.getElementById('searchInput'),
+        rangeFilter: document.getElementById('rangeFilter'),
+        typeFilter: document.getElementById('typeFilter'),
+        statusFilter: document.getElementById('statusFilter'),
+        clearFiltersBtn: document.getElementById('clearFiltersBtn'),
+        viewContainer: document.getElementById('viewContainer'),
+        dataMenuBtn: document.getElementById('dataMenuBtn'),
+        dataMenu: document.getElementById('dataMenu'),
+        openExcelImportBtn: document.getElementById('openExcelImportBtn'),
+        menuExcelImportBtn: document.getElementById('menuExcelImportBtn'),
+        exportXlsxBtn: document.getElementById('exportXlsxBtn'),
+        downloadTemplateBtn: document.getElementById('downloadTemplateBtn'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        excelModal: document.getElementById('excelModal'),
+        closeExcelModalBtn: document.getElementById('closeExcelModalBtn'),
+        cancelExcelModalBtn: document.getElementById('cancelExcelModalBtn'),
+        excelDropZone: document.getElementById('excelDropZone'),
+        excelFileInput: document.getElementById('excelFileInput'),
+        modalTemplateBtn: document.getElementById('modalTemplateBtn'),
+        excelConfigArea: document.getElementById('excelConfigArea'),
+        excelFileName: document.getElementById('excelFileName'),
+        excelRowSummary: document.getElementById('excelRowSummary'),
+        excelSheetLabel: document.getElementById('excelSheetLabel'),
+        excelSheetSelect: document.getElementById('excelSheetSelect'),
+        excelClearFileBtn: document.getElementById('excelClearFileBtn'),
+        excelMappingGrid: document.getElementById('excelMappingGrid'),
+        excelPreviewBody: document.getElementById('excelPreviewBody'),
+        excelValidCountLabel: document.getElementById('excelValidCountLabel'),
+        confirmExcelImportBtn: document.getElementById('confirmExcelImportBtn'),
+        mobileAddBtn: document.getElementById('mobileAddBtn'),
+        mobileExcelBtn: document.getElementById('mobileExcelBtn'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        printBtn: document.getElementById('printBtn'),
+        resetDemoBtn: document.getElementById('resetDemoBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        addHearingBtn: document.getElementById('addHearingBtn'),
+        hearingModal: document.getElementById('hearingModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+        cancelModalBtn: document.getElementById('cancelModalBtn'),
+        hearingForm: document.getElementById('hearingForm'),
+        editingId: document.getElementById('editingId'),
+        rescheduleFromId: document.getElementById('rescheduleFromId'),
+        rescheduleBanner: document.getElementById('rescheduleBanner'),
+        fDate: document.getElementById('fDate'),
+        fTime: document.getElementById('fTime'),
+        fCaseNo: document.getElementById('fCaseNo'),
+        fType: document.getElementById('fType'),
+        fCourt: document.getElementById('fCourt'),
+        fCourthouse: document.getElementById('fCourthouse'),
+        fRoom: document.getElementById('fRoom'),
+        fClient: document.getElementById('fClient'),
+        fClientRole: document.getElementById('fClientRole'),
+        fOpponent: document.getElementById('fOpponent'),
+        fLawyer: document.getElementById('fLawyer'),
+        fStatus: document.getElementById('fStatus'),
+        fPriority: document.getElementById('fPriority'),
+        fNotes: document.getElementById('fNotes'),
+        fChecklist: document.getElementById('fChecklist'),
+        detailOverlay: document.getElementById('detailOverlay'),
+        closeDetailBtn: document.getElementById('closeDetailBtn'),
+        dCaseNo: document.getElementById('dCaseNo'),
+        dCourt: document.getElementById('dCourt'),
+        detailBody: document.getElementById('detailBody'),
+        detailCopyBtn: document.getElementById('detailCopyBtn'),
+        detailRescheduleBtn: document.getElementById('detailRescheduleBtn'),
+        detailDeleteBtn: document.getElementById('detailDeleteBtn'),
+        detailEditBtn: document.getElementById('detailEditBtn'),
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmMessage: document.getElementById('confirmMessage'),
+        confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+        confirmOkBtn: document.getElementById('confirmOkBtn'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function populateSelects() {
+        els.typeFilter.innerHTML =
+          '<option value="">Tüm Duruşma Türleri</option>' +
+          HEARING_TYPES.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        els.fType.innerHTML = HEARING_TYPES.map(
+          (t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
+        ).join('');
+        els.statusFilter.innerHTML =
+          '<option value="">Tüm Durumlar</option>' +
+          STATUSES.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        els.fStatus.innerHTML = STATUSES.map(
+          (s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
+        ).join('');
+      }
+
+      function showToast(message, tone = 'success') {
+        const bg =
+          tone === 'error'
+            ? 'bg-rose-600 text-white'
+            : tone === 'info'
+            ? 'bg-slate-800 text-white'
+            : 'bg-slate-900 text-white';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium shadow-lg transition-all duration-200 ${bg}`;
+        el.textContent = message;
+        els.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        els.confirmTitle.textContent = title;
+        els.confirmMessage.textContent = message;
+        state.pendingConfirm = onConfirm;
+        els.confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        state.pendingConfirm = null;
+        els.confirmModal.classList.add('hidden');
+      }
+
+      function isWithinWeek(iso, weekStartDate) {
+        const start = toIsoDate(weekStartDate);
+        const end = toIsoDate(addDays(weekStartDate, 6));
+        return iso >= start && iso <= end;
+      }
+
+      function hasPendingChecklist(h) {
+        if (h.status === 'Tamamlandı' || h.status === 'Ertelendi') return false;
+        return Array.isArray(h.checklist) && h.checklist.some((c) => !c.done);
+      }
+
+      function getFilteredHearings() {
+        const todayIso = toIsoDate(todayDate);
+        const currentWeekStart = getMondayOfWeek(todayDate);
+        const monthPrefix = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}`;
+        const q = state.search.trim().toLocaleLowerCase('tr-TR');
+
+        return state.hearings
+          .filter((h) => {
+            if (state.type && h.type !== state.type) return false;
+            if (state.status && h.status !== state.status) return false;
+
+            if (state.range === 'today' && h.date !== todayIso) return false;
+            if (state.range === 'week' && !isWithinWeek(h.date, currentWeekStart)) return false;
+            if (state.range === 'month' && !h.date.startsWith(monthPrefix)) return false;
+            if (state.range === 'upcoming' && (h.date < todayIso || h.status === 'Tamamlandı' || h.status === 'Ertelendi')) return false;
+            if (state.range === 'past' && h.date >= todayIso) return false;
+            if (state.range === 'needsPrep' && !hasPendingChecklist(h)) return false;
+
+            if (q) {
+              const hay = [
+                h.caseNo,
+                h.court,
+                h.courthouse,
+                h.room,
+                h.client,
+                h.clientRole,
+                h.opponent,
+                h.lawyer,
+                h.type,
+                h.status,
+                h.notes
+              ]
+                .join(' ')
+                .toLocaleLowerCase('tr-TR');
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            const cmp = a.date.localeCompare(b.date);
+            if (cmp !== 0) return cmp;
+            return (a.time || '').localeCompare(b.time || '');
+          });
+      }
+
+      function updateKpis() {
+        const todayIso = toIsoDate(todayDate);
+        const weekStart = getMondayOfWeek(todayDate);
+        let todayCount = 0;
+        let weekCount = 0;
+        let upcomingCount = 0;
+        let prepSteps = 0;
+
+        for (const h of state.hearings) {
+          const isActive = h.status !== 'Tamamlandı' && h.status !== 'Ertelendi';
+          if (h.date === todayIso) todayCount++;
+          if (isWithinWeek(h.date, weekStart)) weekCount++;
+          if (h.date >= todayIso && isActive) upcomingCount++;
+          if (isActive && Array.isArray(h.checklist)) {
+            prepSteps += h.checklist.filter((c) => !c.done).length;
+          }
+        }
+
+        els.kpiToday.textContent = String(todayCount);
+        els.kpiWeek.textContent = String(weekCount);
+        els.kpiUpcoming.textContent = String(upcomingCount);
+        els.kpiNeedsPrep.textContent = String(prepSteps);
+      }
+
+      function syncToolbar() {
+        document.querySelectorAll('.view-tab').forEach((btn) => {
+          const active = btn.dataset.view === state.view;
+          btn.className = `view-tab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+            active
+              ? 'bg-white text-slate-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+
+        const hasFilter = Boolean(state.search.trim() || state.range !== 'all' || state.type || state.status);
+        els.clearFiltersBtn.classList.toggle('hidden', !hasFilter);
+        els.clearFiltersBtn.classList.toggle('inline-flex', hasFilter);
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          const active = btn.dataset.mobileView === state.view;
+          btn.className = `mobile-nav-btn flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${
+            active ? 'text-slate-900 font-bold bg-slate-100' : 'text-slate-500'
+          }`;
+        });
+
+        els.rangeFilter.value = state.range;
+        els.typeFilter.value = state.type;
+        els.statusFilter.value = state.status;
+      }
+
+      function checklistProgressHtml(h) {
+        const list = Array.isArray(h.checklist) ? h.checklist : [];
+        if (!list.length) return '';
+        const done = list.filter((c) => c.done).length;
+        const allDone = done === list.length;
+        return `
+          <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+            allDone
+              ? 'bg-emerald-50 text-emerald-700'
+              : 'bg-slate-100 text-slate-600'
+          }">
+            <i data-lucide="${allDone ? 'check-circle-2' : 'list-todo'}" class="h-3 w-3"></i>
+            ${done}/${list.length}
+          </span>
+        `;
+      }
+
+      function priorityBadgeHtml(priority) {
+        if (!priority || priority === 'normal') return '';
+        const meta = PRIORITY_META[priority];
+        if (!meta) return '';
+        return `<span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.cls}">${escapeHtml(meta.label)}</span>`;
+      }
+
+      function renderHearingCard(h) {
+        const dot = TYPE_DOT_COLORS[h.type] || 'bg-slate-500';
+        const statusCls = STATUS_STYLES[h.status] || STATUS_STYLES['Planlandı'];
+        const dimmed = h.status === 'Tamamlandı' || h.status === 'Ertelendi' ? 'opacity-75' : '';
+        const locationText = [h.courthouse, h.room].filter(Boolean).join(' · ');
+
+        return `
+          <article
+            data-open-id="${escapeHtml(h.id)}"
+            class="print-card group cursor-pointer rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow ${dimmed}"
+          >
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <!-- Saat Kolonu -->
+              <div class="flex items-center gap-2 sm:w-24 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1">
+                <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1 text-sm font-bold tabular-nums text-white">
+                  <i data-lucide="clock" class="h-3.5 w-3.5 text-amber-400"></i>
+                  ${escapeHtml(h.time || '--:--')}
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span class="h-2 w-2 rounded-full ${dot}"></span>
+                  ${escapeHtml(h.type)}
+                </span>
+              </div>
+
+              <!-- Ana Bilgiler -->
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">${escapeHtml(h.caseNo)}</span>
+                  <h3 class="text-sm font-bold text-slate-900 sm:text-[15px]">${escapeHtml(h.court)}</h3>
+                  ${priorityBadgeHtml(h.priority)}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="user" class="h-3.5 w-3.5 text-slate-400"></i>
+                    <strong class="font-semibold text-slate-800">${escapeHtml(h.client)}</strong>
+                    <span class="text-slate-400">(${escapeHtml(h.clientRole || 'Taraf')})</span>
+                  </span>
+                  ${h.opponent ? `<span class="text-slate-400">vs.</span><span class="text-slate-700">${escapeHtml(h.opponent)}</span>` : ''}
+                </div>
+
+                ${
+                  locationText || h.lawyer
+                    ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                        ${locationText ? `<span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="h-3.5 w-3.5 text-slate-400"></i>${escapeHtml(locationText)}</span>` : ''}
+                        ${h.lawyer ? `<span class="inline-flex items-center gap-1"><i data-lucide="briefcase" class="h-3.5 w-3.5 text-slate-400"></i>${escapeHtml(h.lawyer)}</span>` : ''}
+                      </div>`
+                    : ''
+                }
+
+                ${
+                  h.notes
+                    ? `<p class="line-clamp-2 text-xs leading-relaxed text-slate-500">${escapeHtml(h.notes)}</p>`
+                    : ''
+                }
+              </div>
+
+              <!-- Sağ Durum & Kontrol -->
+              <div class="flex items-center justify-between gap-2 sm:flex-col sm:items-end sm:justify-start">
+                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusCls}">
+                  ${escapeHtml(h.status)}
+                </span>
+                <div class="flex items-center gap-1.5">
+                  ${checklistProgressHtml(h)}
+                  <button
+                    type="button"
+                    data-quick-edit="${escapeHtml(h.id)}"
+                    title="Düzenle"
+                    class="no-print rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderListView(items) {
+        if (!items.length) {
+          return `
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                <i data-lucide="calendar-x" class="h-6 w-6"></i>
+              </div>
+              <h3 class="mt-3 text-sm font-bold text-slate-900">Görüntülenecek duruşma bulunamadı</h3>
+              <p class="mt-1 text-xs text-slate-500">Arama kriterlerinizi temizleyebilir veya yeni bir duruşma ekleyebilirsiniz.</p>
+              <button
+                type="button"
+                id="emptyAddBtn"
+                class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                <i data-lucide="plus" class="h-4 w-4"></i>
+                Yeni Duruşma Ekle
+              </button>
+            </div>
+          `;
+        }
+
+        const todayIso = toIsoDate(todayDate);
+        const tomorrowIso = toIsoDate(addDays(todayDate, 1));
+        const groups = new Map();
+        for (const h of items) {
+          if (!groups.has(h.date)) groups.set(h.date, []);
+          groups.get(h.date).push(h);
+        }
+
+        let html = '<div class="space-y-6">';
+        for (const [iso, list] of groups.entries()) {
+          let badge = '';
+          if (iso === todayIso) {
+            badge = '<span class="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-white">Bugün</span>';
+          } else if (iso === tomorrowIso) {
+            badge = '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Yarın</span>';
+          } else if (iso < todayIso) {
+            badge = '<span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">Geçmiş</span>';
+          }
+
+          html += `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 px-1">
+                <div class="flex items-center gap-2">
+                  <h2 class="text-sm font-bold text-slate-800">${escapeHtml(formatLongDate(iso))}</h2>
+                  ${badge}
+                </div>
+                <span class="text-xs font-medium text-slate-500">${list.length} duruşma</span>
+              </div>
+              <div class="space-y-2.5">
+                ${list.map(renderHearingCard).join('')}
+              </div>
+            </div>
+          `;
+        }
+        html += '</div>';
+        return html;
+      }
+
+      function renderWeekView(filteredItems) {
+        const ws = state.weekStart;
+        const we = addDays(ws, 6);
+        const todayIso = toIsoDate(todayDate);
+
+        const label = `${ws.getDate()} ${MONTHS_TR[ws.getMonth()]} – ${we.getDate()} ${MONTHS_TR[we.getMonth()]} ${we.getFullYear()}`;
+
+        const daysHtml = Array.from({ length: 7 }, (_, i) => {
+          const dayDate = addDays(ws, i);
+          const iso = toIsoDate(dayDate);
+          const isToday = iso === todayIso;
+          const dayItems = filteredItems
+            .filter((h) => h.date === iso)
+            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+          return `
+            <div class="flex min-h-[220px] flex-col rounded-2xl border ${isToday ? 'border-slate-900 ring-1 ring-slate-900/10' : 'border-slate-200'} bg-white shadow-sm overflow-hidden">
+              <div class="flex items-center justify-between border-b border-slate-100 px-3 py-2.5 ${isToday ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-800'}">
+                <div>
+                  <div class="text-[11px] font-medium ${isToday ? 'text-slate-300' : 'text-slate-500'}">${DAYS_TR_SHORT[i]}</div>
+                  <div class="text-sm font-bold">${dayDate.getDate()} ${MONTHS_TR[dayDate.getMonth()].slice(0, 3)}</div>
+                </div>
+                <button
+                  type="button"
+                  data-add-date="${iso}"
+                  title="Bu güne duruşma ekle"
+                  class="no-print rounded-lg p-1 transition ${isToday ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-400 hover:bg-slate-200 hover:text-slate-800'}"
+                >
+                  <i data-lucide="plus" class="h-4 w-4"></i>
+                </button>
+              </div>
+              <div class="flex-1 space-y-2 p-2.5">
+                ${
+                  dayItems.length
+                    ? dayItems
+                        .map((h) => {
+                          const dot = TYPE_DOT_COLORS[h.type] || 'bg-slate-500';
+                          const done = h.status === 'Tamamlandı' || h.status === 'Ertelendi';
+                          return `
+                            <button
+                              type="button"
+                              data-open-id="${escapeHtml(h.id)}"
+                              class="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-left transition hover:border-slate-300 hover:bg-white hover:shadow-sm ${done ? 'opacity-65' : ''}"
+                            >
+                              <div class="flex items-center justify-between gap-1">
+                                <span class="text-xs font-bold tabular-nums text-slate-900">${escapeHtml(h.time || '--:--')}</span>
+                                <span class="h-2 w-2 rounded-full ${dot}" title="${escapeHtml(h.type)}"></span>
+                              </div>
+                              <div class="mt-1 truncate text-xs font-semibold text-slate-800">${escapeHtml(h.caseNo)}</div>
+                              <div class="truncate text-[11px] text-slate-500">${escapeHtml(h.court)}</div>
+                              <div class="mt-1 truncate text-[11px] font-medium text-slate-600">${escapeHtml(h.client)}</div>
+                            </button>
+                          `;
+                        })
+                        .join('')
+                    : `<p class="pt-6 text-center text-[11px] text-slate-400">Duruşma yok</p>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm no-print">
+              <div class="flex items-center gap-2">
+                <button id="prevWeekBtn" type="button" class="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50">
+                  <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                </button>
+                <button id="todayWeekBtn" type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                  Bu Hafta
+                </button>
+                <button id="nextWeekBtn" type="button" class="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50">
+                  <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                </button>
+              </div>
+              <h2 class="text-sm font-bold text-slate-900">${escapeHtml(label)}</h2>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+              ${daysHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCalendarView(filteredItems) {
+        const y = state.calYear;
+        const m = state.calMonth;
+        const firstDay = new Date(y, m, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7; // Pzt=0 ... Paz=6
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const todayIso = toIsoDate(todayDate);
+
+        const byDate = new Map();
+        for (const h of filteredItems) {
+          if (!byDate.has(h.date)) byDate.set(h.date, []);
+          byDate.get(h.date).push(h);
+        }
+
+        const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+        let cellsHtml = '';
+        for (let i = 0; i < totalCells; i++) {
+          const dayNum = i - startOffset + 1;
+          const cellDate = new Date(y, m, dayNum);
+          const inMonth = dayNum >= 1 && dayNum <= daysInMonth;
+          const iso = toIsoDate(cellDate);
+          const isToday = iso === todayIso;
+          const isSelected = iso === state.selectedCalDate;
+          const list = byDate.get(iso) || [];
+
+          cellsHtml += `
+            <button
+              type="button"
+              data-cal-date="${iso}"
+              class="flex min-h-[78px] sm:min-h-[96px] flex-col rounded-xl border p-1.5 text-left transition ${
+                isSelected
+                  ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900/15'
+                  : 'border-slate-100 bg-white hover:border-slate-300'
+              } ${inMonth ? '' : 'opacity-40'}"
+            >
+              <div class="flex w-full items-center justify-between">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                  isToday ? 'bg-slate-900 text-white' : 'text-slate-700'
+                }">${cellDate.getDate()}</span>
+                ${list.length ? `<span class="text-[10px] font-semibold text-slate-400">${list.length}</span>` : ''}
+              </div>
+              <div class="mt-1 w-full space-y-1">
+                ${list
+                  .slice(0, 2)
+                  .map((h) => {
+                    const dot = TYPE_DOT_COLORS[h.type] || 'bg-slate-500';
+                    return `
+                      <div class="flex items-center gap-1 truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                        <span class="h-1.5 w-1.5 shrink-0 rounded-full ${dot}"></span>
+                        <span class="tabular-nums font-semibold">${escapeHtml(h.time)}</span>
+                        <span class="truncate hidden sm:inline">${escapeHtml(h.caseNo)}</span>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+                ${list.length > 2 ? `<div class="px-1 text-[10px] font-semibold text-slate-500">+${list.length - 2} daha</div>` : ''}
+              </div>
+            </button>
+          `;
+        }
+
+        const selectedList = (byDate.get(state.selectedCalDate) || []).sort((a, b) =>
+          (a.time || '').localeCompare(b.time || '')
+        );
+
+        return `
+          <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            <div class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900">${MONTHS_TR[m]} ${y}</h2>
+                <div class="flex items-center gap-1.5 no-print">
+                  <button id="prevMonthBtn" type="button" class="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50">
+                    <i data-lucide="chevron-left" class="h-4 w-4"></i>
+                  </button>
+                  <button id="todayMonthBtn" type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    Bugün
+                  </button>
+                  <button id="nextMonthBtn" type="button" class="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50">
+                    <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mb-2 grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                ${DAYS_TR_SHORT.map((d) => `<div>${d}</div>`).join('')}
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">
+                ${cellsHtml}
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col">
+              <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Seçili Gün</p>
+                  <h3 class="mt-0.5 text-sm font-bold text-slate-900">${escapeHtml(formatLongDate(state.selectedCalDate))}</h3>
+                </div>
+                <button
+                  type="button"
+                  data-add-date="${escapeHtml(state.selectedCalDate)}"
+                  class="no-print inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                  Ekle
+                </button>
+              </div>
+              <div class="mt-3 flex-1 space-y-2.5">
+                ${
+                  selectedList.length
+                    ? selectedList
+                        .map((h) => {
+                          const dot = TYPE_DOT_COLORS[h.type] || 'bg-slate-500';
+                          const statusCls = STATUS_STYLES[h.status] || STATUS_STYLES['Planlandı'];
+                          return `
+                            <button
+                              type="button"
+                              data-open-id="${escapeHtml(h.id)}"
+                              class="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left transition hover:border-slate-300 hover:bg-white hover:shadow-sm"
+                            >
+                              <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-bold tabular-nums text-slate-900">
+                                  <span class="h-2 w-2 rounded-full ${dot}"></span>
+                                  ${escapeHtml(h.time)} · ${escapeHtml(h.caseNo)}
+                                </span>
+                                <span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusCls}">${escapeHtml(h.status)}</span>
+                              </div>
+                              <div class="mt-1 text-xs font-semibold text-slate-800">${escapeHtml(h.court)}</div>
+                              <div class="mt-0.5 text-[11px] text-slate-600">${escapeHtml(h.client)} (${escapeHtml(h.clientRole || 'Taraf')})</div>
+                            </button>
+                          `;
+                        })
+                        .join('')
+                    : `<div class="py-10 text-center text-xs text-slate-400">Bu güne kayıtlı duruşma yok.</div>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        updateKpis();
+        syncToolbar();
+        const filtered = getFilteredHearings();
+        els.printSubtitle.textContent = `Oluşturulma: ${formatLongDate(toIsoDate(todayDate))} · Toplam ${filtered.length} kayıt`;
+
+        if (state.view === 'list') {
+          els.viewContainer.innerHTML = renderListView(filtered);
+        } else if (state.view === 'week') {
+          els.viewContainer.innerHTML = renderWeekView(filtered);
+        } else {
+          els.viewContainer.innerHTML = renderCalendarView(filtered);
+        }
+
+        if (state.activeDetailId) {
+          const current = state.hearings.find((x) => x.id === state.activeDetailId);
+          if (current) {
+            renderDetailBody(current);
+          } else {
+            closeDetail();
+          }
+        }
+
+        refreshIcons();
+      }
+
+      function openModal({ mode = 'new', hearing = null, defaultDate = null, rescheduleFrom = null } = {}) {
+        els.hearingForm.reset();
+        els.editingId.value = '';
+        els.rescheduleFromId.value = '';
+        els.rescheduleBanner.classList.add('hidden');
+
+        if (mode === 'edit' && hearing) {
+          els.modalTitle.textContent = 'Duruşmayı Düzenle';
+          els.editingId.value = hearing.id;
+          els.fDate.value = hearing.date || '';
+          els.fTime.value = hearing.time || '09:30';
+          els.fCaseNo.value = hearing.caseNo || '';
+          els.fType.value = hearing.type || HEARING_TYPES[0];
+          els.fCourt.value = hearing.court || '';
+          els.fCourthouse.value = hearing.courthouse || '';
+          els.fRoom.value = hearing.room || '';
+          els.fClient.value = hearing.client || '';
+          els.fClientRole.value = hearing.clientRole || 'Davacı';
+          els.fOpponent.value = hearing.opponent || '';
+          els.fLawyer.value = hearing.lawyer || '';
+          els.fStatus.value = hearing.status || 'Planlandı';
+          els.fPriority.value = hearing.priority || 'normal';
+          els.fNotes.value = hearing.notes || '';
+          els.fChecklist.value = (hearing.checklist || []).map((c) => c.text).join('\n');
+        } else if (mode === 'reschedule' && rescheduleFrom) {
+          els.modalTitle.textContent = 'Yeni Duruşma Günü Ver (Ertele)';
+          els.rescheduleFromId.value = rescheduleFrom.id;
+          els.rescheduleBanner.classList.remove('hidden');
+          els.fDate.value = toIsoDate(addDays(parseIsoDate(rescheduleFrom.date), 30));
+          els.fTime.value = rescheduleFrom.time || '09:30';
+          els.fCaseNo.value = rescheduleFrom.caseNo || '';
+          els.fType.value = rescheduleFrom.type || HEARING_TYPES[0];
+          els.fCourt.value = rescheduleFrom.court || '';
+          els.fCourthouse.value = rescheduleFrom.courthouse || '';
+          els.fRoom.value = rescheduleFrom.room || '';
+          els.fClient.value = rescheduleFrom.client || '';
+          els.fClientRole.value = rescheduleFrom.clientRole || 'Davacı';
+          els.fOpponent.value = rescheduleFrom.opponent || '';
+          els.fLawyer.value = rescheduleFrom.lawyer || '';
+          els.fStatus.value = 'Planlandı';
+          els.fPriority.value = rescheduleFrom.priority || 'normal';
+          els.fNotes.value = '';
+          els.fChecklist.value = '';
+        } else {
+          els.modalTitle.textContent = 'Yeni Duruşma Ekle';
+          els.fDate.value = defaultDate || toIsoDate(todayDate);
+          els.fTime.value = '09:30';
+          els.fType.value = 'Ön İnceleme';
+          els.fStatus.value = 'Planlandı';
+          els.fPriority.value = 'normal';
+        }
+
+        els.hearingModal.classList.remove('hidden');
+        setTimeout(() => els.fCaseNo.focus(), 50);
+      }
+
+      function closeModal() {
+        els.hearingModal.classList.add('hidden');
+      }
+
+      function openDetail(id) {
+        const h = state.hearings.find((x) => x.id === id);
+        if (!h) return;
+        state.activeDetailId = id;
+        renderDetailBody(h);
+        els.detailOverlay.classList.remove('hidden');
+        refreshIcons();
+      }
+
+      function closeDetail() {
+        state.activeDetailId = null;
+        els.detailOverlay.classList.add('hidden');
+      }
+
+      function renderDetailBody(h) {
+        els.dCaseNo.textContent = `${h.caseNo} · ${h.type}`;
+        els.dCourt.textContent = h.court;
+
+        const checklist = Array.isArray(h.checklist) ? h.checklist : [];
+        const loc = [h.courthouse, h.room].filter(Boolean).join(' · ') || 'Belirtilmedi';
+
+        els.detailBody.innerHTML = `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <i data-lucide="calendar" class="h-4 w-4 text-slate-500"></i>
+                ${escapeHtml(formatLongDate(h.date))}
+              </div>
+              <div class="rounded-lg bg-slate-900 px-2.5 py-1 text-sm font-bold tabular-nums text-white">
+                ${escapeHtml(h.time)}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+              <i data-lucide="map-pin" class="h-3.5 w-3.5 text-slate-400"></i>
+              ${escapeHtml(loc)}
+            </div>
+          </div>
+
+          <div>
+            <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Durum Güncelle</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${STATUSES.map((st) => {
+                const active = h.status === st;
+                return `
+                  <button
+                    type="button"
+                    data-set-status="${escapeHtml(st)}"
+                    class="rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }"
+                  >
+                    ${escapeHtml(st)}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 p-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Müvekkil</p>
+              <p class="mt-1 text-sm font-bold text-slate-900">${escapeHtml(h.client)}</p>
+              <p class="text-xs text-slate-500">${escapeHtml(h.clientRole || 'Taraf')}</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Karşı Taraf</p>
+              <p class="mt-1 text-sm font-semibold text-slate-800">${escapeHtml(h.opponent || 'Belirtilmedi')}</p>
+              ${h.lawyer ? `<p class="mt-1 text-xs text-slate-500">Sorumlu: ${escapeHtml(h.lawyer)}</p>` : ''}
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-2 flex items-center justify-between">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Hazırlık Kontrol Listesi</p>
+              <span class="text-xs font-medium text-slate-500">${checklist.filter((c) => c.done).length}/${checklist.length} tamamlandı</span>
+            </div>
+            <div class="space-y-2">
+              ${
+                checklist.length
+                  ? checklist
+                      .map(
+                        (c) => `
+                          <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-2.5 transition hover:bg-slate-50">
+                            <input
+                              type="checkbox"
+                              data-toggle-check="${escapeHtml(c.id)}"
+                              ${c.done ? 'checked' : ''}
+                              class="mt-0.5 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                            />
+                            <span class="flex-1 text-xs leading-relaxed ${c.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(c.text)}</span>
+                            <button
+                              type="button"
+                              data-del-check="${escapeHtml(c.id)}"
+                              class="text-slate-300 hover:text-rose-500"
+                              title="Maddeyi sil"
+                            >
+                              <i data-lucide="x" class="h-3.5 w-3.5"></i>
+                            </button>
+                          </label>
+                        `
+                      )
+                      .join('')
+                  : '<p class="text-xs text-slate-400">Henüz hazırlık maddesi eklenmemiş.</p>'
+              }
+            </div>
+            <form id="quickCheckForm" class="mt-2.5 flex gap-2">
+              <input
+                id="quickCheckInput"
+                type="text"
+                placeholder="Yeni hazırlık maddesi ekle..."
+                class="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                Ekle
+              </button>
+            </form>
+          </div>
+
+          <div>
+            <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Notlar ve Ara Kararlar</p>
+            <textarea
+              id="detailNotesInput"
+              rows="4"
+              placeholder="Duruşma notlarını buraya yazabilirsiniz (otomatik kaydedilir)..."
+              class="w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-800 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            >${escapeHtml(h.notes || '')}</textarea>
+          </div>
+        `;
+
+        const quickForm = document.getElementById('quickCheckForm');
+        if (quickForm) {
+          quickForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const inp = document.getElementById('quickCheckInput');
+            const val = inp.value.trim();
+            if (!val) return;
+            h.checklist = Array.isArray(h.checklist) ? h.checklist : [];
+            h.checklist.push({ id: uid(), text: val, done: false });
+            saveHearings();
+            render();
+            showToast('Hazırlık maddesi eklendi.');
+          });
+        }
+
+        const notesArea = document.getElementById('detailNotesInput');
+        if (notesArea) {
+          notesArea.addEventListener('blur', () => {
+            if (notesArea.value !== (h.notes || '')) {
+              h.notes = notesArea.value;
+              saveHearings();
+              updateKpis();
+              showToast('Not kaydedildi.', 'info');
+            }
+          });
+        }
+      }
+
+      function copyHearingText(h) {
+        const lines = [
+          `DURUŞMA BİLGİSİ`,
+          `Tarih / Saat: ${formatLongDate(h.date)} - ${h.time}`,
+          `Mahkeme: ${h.court}`,
+          `Esas No: ${h.caseNo} (${h.type})`,
+          h.courthouse || h.room ? `Yer: ${[h.courthouse, h.room].filter(Boolean).join(' · ')}` : '',
+          `Müvekkil: ${h.client} (${h.clientRole || 'Taraf'})`,
+          h.opponent ? `Karşı Taraf: ${h.opponent}` : '',
+          h.lawyer ? `Sorumlu: ${h.lawyer}` : '',
+          `Durum: ${h.status}`,
+          h.notes ? `Not: ${h.notes}` : ''
+        ].filter(Boolean);
+        const text = lines.join('\n');
+
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('Duruşma özeti panoya kopyalandı.');
+          } catch (e) {
+            showToast('Kopyalama başarısız oldu.', 'error');
+          }
+          ta.remove();
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('Duruşma özeti panoya kopyalandı.'),
+            fallbackCopy
+          );
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+
+      function exportCsv() {
+        const headers = [
+          'Tarih', 'Saat', 'Esas No', 'Mahkeme', 'Adliye', 'Salon/Kat',
+          'Duruşma Türü', 'Müvekkil', 'Sıfat', 'Karşı Taraf', 'Sorumlu Avukat',
+          'Durum', 'Öncelik', 'Notlar'
+        ];
+        const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = state.hearings
+          .slice()
+          .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
+          .map((h) => [
+            h.date, h.time, h.caseNo, h.court, h.courthouse, h.room,
+            h.type, h.client, h.clientRole, h.opponent, h.lawyer,
+            h.status, PRIORITY_META[h.priority]?.label || 'Normal', h.notes
+          ].map(csvEscape).join(';'));
+
+        const bom = '\uFEFF';
+        downloadFile(bom + headers.map(csvEscape).join(';') + '\n' + rows.join('\n'), `durusma_listesi_${toIsoDate(todayDate)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('CSV dosyası indirildi.');
+      }
+
+      function exportJson() {
+        downloadFile(JSON.stringify(state.hearings, null, 2), `durusma_ajandasi_yedek_${toIsoDate(todayDate)}.json`, 'application/json');
+        showToast('JSON yedeği indirildi.');
+      }
+
+      // Excel (SheetJS) İçe / Dışa Aktarma
+      const EXCEL_FIELDS = [
+        { key: 'date', label: 'Tarih *', required: true, aliases: ['tarih', 'duruşma tarihi', 'durusma tarihi', 'date', 'gün', 'gun', 'celse tarihi', 'tarih/saat', 'tarih saat'] },
+        { key: 'time', label: 'Saat', aliases: ['saat', 'duruşma saati', 'durusma saati', 'time', 'celse saati'] },
+        { key: 'caseNo', label: 'Esas No *', required: true, aliases: ['esas no', 'esas', 'dosya no', 'esası', 'dosya numarası', 'esas numarası', 'dosya'] },
+        { key: 'court', label: 'Mahkeme *', required: true, aliases: ['mahkeme', 'mahkeme adı', 'birim', 'daire', 'kurum', 'mahkemesi'] },
+        { key: 'courthouse', label: 'Adliye / Bina', aliases: ['adliye', 'bina', 'il/adliye', 'yer', 'konum'] },
+        { key: 'room', label: 'Salon / Kat', aliases: ['salon', 'kat', 'blok', 'oda', 'salon/kat', 'durusma salonu'] },
+        { key: 'type', label: 'Duruşma Türü', aliases: ['duruşma türü', 'durusma turu', 'tür', 'tur', 'türü', 'işlem', 'islem', 'konu', 'aşama'] },
+        { key: 'client', label: 'Müvekkil', aliases: ['müvekkil', 'muvekkil', 'taraf', 'davacı', 'davaci', 'müşteki', 'musteki', 'ad soyad', 'adı soyadı'] },
+        { key: 'clientRole', label: 'Sıfat', aliases: ['sıfat', 'sifat', 'rol', 'müvekkil sıfatı', 'taraf sıfatı', 'taraf rolü'] },
+        { key: 'opponent', label: 'Karşı Taraf', aliases: ['karşı taraf', 'karsi taraf', 'davalı', 'davali', 'sanık', 'sanik', 'borçlu', 'borclu'] },
+        { key: 'lawyer', label: 'Sorumlu Avukat', aliases: ['avukat', 'sorumlu avukat', 'sorumlu', 'vekil', 'ilgili avukat'] },
+        { key: 'status', label: 'Durum', aliases: ['durum', 'sonuç', 'sonuc', 'statü', 'statu'] },
+        { key: 'priority', label: 'Öncelik', aliases: ['öncelik', 'oncelik', 'önem', 'onem'] },
+        { key: 'notes', label: 'Notlar', aliases: ['not', 'notlar', 'açıklama', 'aciklama', 'ara karar', 'beyan', 'detay'] }
+      ];
+
+      const excelState = {
+        workbook: null,
+        headers: [],
+        rows: [],
+        mapping: {},
+        fileName: ''
+      };
+
+      function ensureXlsxLoaded() {
+        if (typeof XLSX === 'undefined') {
+          showToast('Excel modülü henüz yüklenmedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.', 'error');
+          return false;
+        }
+        return true;
+      }
+
+      function normalizeHeader(str) {
+        return String(str ?? '')
+          .trim()
+          .toLocaleLowerCase('tr-TR')
+          .replace(/[._-]+/g, ' ')
+          .replace(/\s+/g, ' ');
+      }
+
+      function guessExcelMapping(headers) {
+        const mapping = {};
+        const usedCols = new Set();
+        const normHeaders = headers.map((h) => normalizeHeader(h));
+
+        for (const field of EXCEL_FIELDS) {
+          let foundIdx = -1;
+          for (const alias of field.aliases) {
+            const idx = normHeaders.findIndex((nh, i) => !usedCols.has(i) && nh === alias);
+            if (idx !== -1) {
+              foundIdx = idx;
+              break;
+            }
+          }
+          if (foundIdx === -1) {
+            for (const alias of field.aliases) {
+              const idx = normHeaders.findIndex((nh, i) => !usedCols.has(i) && (nh.includes(alias) || alias.includes(nh)) && nh.length >= 2);
+              if (idx !== -1) {
+                foundIdx = idx;
+                break;
+              }
+            }
+          }
+          if (foundIdx !== -1) {
+            mapping[field.key] = foundIdx;
+            usedCols.add(foundIdx);
+          } else {
+            mapping[field.key] = -1;
+          }
+        }
+        return mapping;
+      }
+
+      function parseExcelDateAndTime(rawDate, rawTime) {
+        let dateIso = '';
+        let timeStr = '';
+
+        // 1. rawDate
+        if (rawDate instanceof Date && !isNaN(rawDate.getTime())) {
+          dateIso = toIsoDate(rawDate);
+          const hh = String(rawDate.getHours()).padStart(2, '0');
+          const mm = String(rawDate.getMinutes()).padStart(2, '0');
+          if (hh !== '00' || mm !== '00') timeStr = `${hh}:${mm}`;
+        } else if (typeof rawDate === 'number' && rawDate > 20000 && rawDate < 100000) {
+          // Excel serial date
+          const utcDays = Math.floor(rawDate - 25569);
+          const dt = new Date(utcDays * 86400 * 1000);
+          dateIso = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+          const frac = rawDate - Math.floor(rawDate);
+          if (frac > 0.0001) {
+            const totalMin = Math.round(frac * 24 * 60);
+            timeStr = `${String(Math.floor(totalMin / 60) % 24).padStart(2, '0')}:${String(totalMin % 60).padStart(2, '0')}`;
+          }
+        } else {
+          const s = String(rawDate ?? '').trim();
+          if (s) {
+            const timeInDate = s.match(/(\d{1,2})[:.](\d{2})(?::\d{2})?$/);
+            if (timeInDate && !/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(s)) {
+              const maybeHh = Number(timeInDate[1]);
+              const maybeMm = Number(timeInDate[2]);
+              if (maybeHh >= 0 && maybeHh <= 23 && maybeMm >= 0 && maybeMm <= 59) {
+                timeStr = `${String(maybeHh).padStart(2, '0')}:${String(maybeMm).padStart(2, '0')}`;
+              }
+            }
+            // YYYY-MM-DD
+            let m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+            if (m) {
+              dateIso = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+            } else {
+              // DD.MM.YYYY or DD/MM/YYYY
+              m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);
+              if (m) {
+                let yr = m[3];
+                if (yr.length === 2) yr = '20' + yr;
+                dateIso = `${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+              }
+            }
+          }
+        }
+
+        // 2. rawTime overrides if provided
+        if (rawTime instanceof Date && !isNaN(rawTime.getTime())) {
+          timeStr = `${String(rawTime.getHours()).padStart(2, '0')}:${String(rawTime.getMinutes()).padStart(2, '0')}`;
+        } else if (typeof rawTime === 'number' && rawTime >= 0 && rawTime < 1) {
+          const totalMin = Math.round(rawTime * 24 * 60);
+          timeStr = `${String(Math.floor(totalMin / 60) % 24).padStart(2, '0')}:${String(totalMin % 60).padStart(2, '0')}`;
+        } else if (rawTime !== undefined && rawTime !== null && String(rawTime).trim() !== '') {
+          const ts = String(rawTime).trim();
+          const tm = ts.match(/(\d{1,2})[:.](\d{2})/);
+          if (tm) {
+            const hh = Number(tm[1]);
+            const mm = Number(tm[2]);
+            if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+              timeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+            }
+          }
+        }
+
+        return { dateIso, timeStr: timeStr || '09:30' };
+      }
+
+      function normalizeHearingType(val) {
+        const s = normalizeHeader(val);
+        if (!s) return 'Diğer';
+        const exact = HEARING_TYPES.find((t) => normalizeHeader(t) === s);
+        if (exact) return exact;
+        if (s.includes('ön inceleme') || s.includes('on inceleme')) return 'Ön İnceleme';
+        if (s.includes('tahkikat')) return 'Tahkikat';
+        if (s.includes('sözlü') || s.includes('sozlu')) return 'Sözlü Yargılama';
+        if (s.includes('karar')) return 'Karar';
+        if (s.includes('keşif') || s.includes('kesif')) return 'Keşif';
+        if (s.includes('ceza')) return 'Ceza Duruşması';
+        if (s.includes('arabuluc')) return 'Arabuluculuk';
+        if (s.includes('istinaf') || s.includes('yargıtay') || s.includes('yargitay')) return 'İstinaf / Yargıtay';
+        if (s.includes('icra') || s.includes('tetkik')) return 'İcra / Tetkik';
+        return 'Diğer';
+      }
+
+      function normalizeStatus(val) {
+        const s = normalizeHeader(val);
+        if (!s) return 'Planlandı';
+        const exact = STATUSES.find((t) => normalizeHeader(t) === s);
+        if (exact) return exact;
+        if (s.includes('hazır') || s.includes('hazir')) return 'Hazır';
+        if (s.includes('mazeret')) return 'Mazeret Verildi';
+        if (s.includes('ertel')) return 'Ertelendi';
+        if (s.includes('tamam') || s.includes('bitti') || s.includes('görüldü')) return 'Tamamlandı';
+        return 'Planlandı';
+      }
+
+      function normalizePriority(val) {
+        const s = normalizeHeader(val);
+        if (s.includes('kritik') || s.includes('acil') || s.includes('yüksek') || s.includes('yuksek')) return 'urgent';
+        if (s.includes('önemli') || s.includes('onemli') || s.includes('orta')) return 'high';
+        return 'normal';
+      }
+
+      function buildHearingsFromExcel() {
+        const m = excelState.mapping;
+        const getVal = (row, key) => {
+          const idx = m[key];
+          if (idx === undefined || idx < 0) return '';
+          return row[idx];
+        };
+
+        const parsed = [];
+        for (const row of excelState.rows) {
+          if (!Array.isArray(row) || row.every((cell) => String(cell ?? '').trim() === '')) continue;
+          const { dateIso, timeStr } = parseExcelDateAndTime(getVal(row, 'date'), getVal(row, 'time'));
+          const caseNo = String(getVal(row, 'caseNo') ?? '').trim();
+          const court = String(getVal(row, 'court') ?? '').trim();
+          if (!dateIso || (!caseNo && !court)) continue;
+
+          parsed.push({
+            id: uid(),
+            date: dateIso,
+            time: timeStr,
+            caseNo: caseNo || 'Belirtilmedi',
+            court: court || 'Belirtilmedi',
+            courthouse: String(getVal(row, 'courthouse') ?? '').trim(),
+            room: String(getVal(row, 'room') ?? '').trim(),
+            type: normalizeHearingType(getVal(row, 'type')),
+            client: String(getVal(row, 'client') ?? '').trim() || 'Belirtilmedi',
+            clientRole: String(getVal(row, 'clientRole') ?? '').trim() || 'Davacı',
+            opponent: String(getVal(row, 'opponent') ?? '').trim(),
+            lawyer: String(getVal(row, 'lawyer') ?? '').trim(),
+            status: normalizeStatus(getVal(row, 'status')),
+            priority: normalizePriority(getVal(row, 'priority')),
+            notes: String(getVal(row, 'notes') ?? '').trim(),
+            checklist: []
+          });
+        }
+        return parsed;
+      }
+
+      function renderExcelMappingAndPreview() {
+        const optionsHtml =
+          '<option value="-1">— Eşleştirme —</option>' +
+          excelState.headers
+            .map((h, i) => `<option value="${i}">${escapeHtml(h || `Sütun ${i + 1}`)}</option>`)
+            .join('');
+
+        els.excelMappingGrid.innerHTML = EXCEL_FIELDS.map((field) => {
+          const currentIdx = excelState.mapping[field.key] ?? -1;
+          return `
+            <label class="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white p-2">
+              <span class="text-[11px] font-semibold ${field.required ? 'text-slate-900' : 'text-slate-500'}">${escapeHtml(field.label)}</span>
+              <select
+                data-map-field="${field.key}"
+                class="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-800 focus:border-slate-400 focus:bg-white focus:outline-none"
+              >
+                ${optionsHtml}
+              </select>
+            </label>
+          `;
+        }).join('');
+
+        els.excelMappingGrid.querySelectorAll('select[data-map-field]').forEach((sel) => {
+          const fieldKey = sel.dataset.mapField;
+          sel.value = String(excelState.mapping[fieldKey] ?? -1);
+          sel.addEventListener('change', () => {
+            excelState.mapping[fieldKey] = Number(sel.value);
+            updateExcelPreviewOnly();
+          });
+        });
+
+        updateExcelPreviewOnly();
+      }
+
+      function updateExcelPreviewOnly() {
+        const valid = buildHearingsFromExcel();
+        els.excelRowSummary.textContent = `${excelState.rows.length} satır okundu · ${valid.length} geçerli duruşma eşleşti`;
+        els.excelValidCountLabel.textContent = valid.length
+          ? `${valid.length} duruşma içe aktarılmaya hazır`
+          : 'Geçerli duruşma bulunamadı — Tarih, Esas No ve Mahkeme sütunlarını eşleştirin';
+        els.confirmExcelImportBtn.disabled = valid.length === 0;
+
+        if (!valid.length) {
+          els.excelPreviewBody.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-xs text-slate-400">Eşleşen geçerli kayıt yok.</td></tr>';
+          return;
+        }
+
+        els.excelPreviewBody.innerHTML = valid
+          .slice(0, 5)
+          .map(
+            (h) => `
+              <tr>
+                <td class="whitespace-nowrap px-3 py-2 font-medium">${escapeHtml(formatShortDate(h.date))}</td>
+                <td class="whitespace-nowrap px-3 py-2 tabular-nums">${escapeHtml(h.time)}</td>
+                <td class="whitespace-nowrap px-3 py-2 font-semibold text-slate-900">${escapeHtml(h.caseNo)}</td>
+                <td class="max-w-[180px] truncate px-3 py-2">${escapeHtml(h.court)}</td>
+                <td class="max-w-[140px] truncate px-3 py-2">${escapeHtml(h.client)}</td>
+                <td class="whitespace-nowrap px-3 py-2">${escapeHtml(h.type)}</td>
+              </tr>
+            `
+          )
+          .join('');
+      }
+
+      function loadWorksheet(sheetName) {
+        if (!excelState.workbook) return;
+        const sheet = excelState.workbook.Sheets[sheetName];
+        if (!sheet) return;
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
+        const nonEmpty = matrix.filter((r) => Array.isArray(r) && r.some((c) => String(c ?? '').trim() !== ''));
+        if (!nonEmpty.length) {
+          showToast('Seçili sayfada veri bulunamadı.', 'error');
+          return;
+        }
+        excelState.headers = nonEmpty[0].map((h, i) => String(h ?? '').trim() || `Sütun ${i + 1}`);
+        excelState.rows = nonEmpty.slice(1);
+        excelState.mapping = guessExcelMapping(excelState.headers);
+
+        els.excelDropZone.classList.add('hidden');
+        els.excelConfigArea.classList.remove('hidden');
+        els.excelFileName.textContent = excelState.fileName;
+        renderExcelMappingAndPreview();
+        refreshIcons();
+      }
+
+      function handleExcelFile(file) {
+        if (!file || !ensureXlsxLoaded()) return;
+        excelState.fileName = file.name;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: 'array', cellDates: true });
+            excelState.workbook = wb;
+            const names = wb.SheetNames || [];
+            if (!names.length) throw new Error('Boş dosya');
+
+            if (names.length > 1) {
+              els.excelSheetLabel.classList.remove('hidden');
+              els.excelSheetSelect.classList.remove('hidden');
+              els.excelSheetSelect.innerHTML = names
+                .map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`)
+                .join('');
+            } else {
+              els.excelSheetLabel.classList.add('hidden');
+              els.excelSheetSelect.classList.add('hidden');
+            }
+            loadWorksheet(names[0]);
+          } catch (err) {
+            showToast('Excel dosyası okunamadı. Geçerli bir .xlsx, .xls veya .csv dosyası seçin.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function resetExcelModal() {
+        excelState.workbook = null;
+        excelState.headers = [];
+        excelState.rows = [];
+        excelState.mapping = {};
+        excelState.fileName = '';
+        els.excelFileInput.value = '';
+        els.excelDropZone.classList.remove('hidden');
+        els.excelConfigArea.classList.add('hidden');
+        els.confirmExcelImportBtn.disabled = true;
+        els.excelValidCountLabel.textContent = 'Dosya seçilmedi';
+      }
+
+      function openExcelModal() {
+        resetExcelModal();
+        els.excelModal.classList.remove('hidden');
+        refreshIcons();
+      }
+
+      function closeExcelModal() {
+        els.excelModal.classList.add('hidden');
+      }
+
+      function exportXlsx() {
+        if (!ensureXlsxLoaded()) return;
+        const rows = state.hearings
+          .slice()
+          .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))
+          .map((h) => ({
+            'Tarih': h.date,
+            'Saat': h.time,
+            'Esas No': h.caseNo,
+            'Mahkeme': h.court,
+            'Adliye': h.courthouse,
+            'Salon / Kat': h.room,
+            'Duruşma Türü': h.type,
+            'Müvekkil': h.client,
+            'Sıfat': h.clientRole,
+            'Karşı Taraf': h.opponent,
+            'Sorumlu Avukat': h.lawyer,
+            'Durum': h.status,
+            'Öncelik': PRIORITY_META[h.priority]?.label || 'Normal',
+            'Notlar': h.notes
+          }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Duruşma Listesi');
+        XLSX.writeFile(wb, `durusma_listesi_${toIsoDate(todayDate)}.xlsx`);
+        showToast('Excel (.xlsx) dosyası indirildi.');
+      }
+
+      function downloadExcelTemplate() {
+        if (!ensureXlsxLoaded()) return;
+        const d1 = toIsoDate(addDays(todayDate, 2));
+        const d2 = toIsoDate(addDays(todayDate, 5));
+        const sampleRows = [
+          {
+            'Tarih': d1,
+            'Saat': '09:30',
+            'Esas No': '2026/125 E.',
+            'Mahkeme': 'İzmir 4. Asliye Hukuk Mahkemesi',
+            'Adliye': 'İzmir Adliyesi (Bayraklı)',
+            'Salon / Kat': 'B Blok, Kat 2, Salon 210',
+            'Duruşma Türü': 'Ön İnceleme',
+            'Müvekkil': 'Örnek Yapı A.Ş.',
+            'Sıfat': 'Davacı',
+            'Karşı Taraf': 'Kuzey Ticaret Ltd.',
+            'Sorumlu Avukat': 'Av. Deniz Kaya',
+            'Durum': 'Planlandı',
+            'Öncelik': 'Önemli',
+            'Notlar': 'Vekaletname ve delil listesi kontrol edilecek.'
+          },
+          {
+            'Tarih': d2,
+            'Saat': '11:00',
+            'Esas No': '2025/840 E.',
+            'Mahkeme': 'Karşıyaka 1. İş Mahkemesi',
+            'Adliye': 'Karşıyaka Adliyesi',
+            'Salon / Kat': 'Kat 1, Salon 104',
+            'Duruşma Türü': 'Tahkikat',
+            'Müvekkil': 'Ahmet Yılmaz',
+            'Sıfat': 'Davacı',
+            'Karşı Taraf': 'Ege Lojistik A.Ş.',
+            'Sorumlu Avukat': 'Av. Selin Demir',
+            'Durum': 'Hazır',
+            'Öncelik': 'Normal',
+            'Notlar': 'Tanık dinlenecek.'
+          }
+        ];
+        const ws = XLSX.utils.json_to_sheet(sampleRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Duruşmalar');
+        XLSX.writeFile(wb, 'durusma_listesi_sablon.xlsx');
+        showToast('Örnek Excel şablonu indirildi.');
+      }
+
+      // Event Bağlantıları
+      els.headerDateLabel.textContent = formatLongDate(toIsoDate(todayDate));
+      populateSelects();
+
+      document.querySelectorAll('.view-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.view = btn.dataset.view;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.kpi-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.view = 'list';
+          state.range = btn.dataset.quickFilter;
+          render();
+        });
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        render();
+      });
+
+      els.rangeFilter.addEventListener('change', (e) => {
+        state.range = e.target.value;
+        render();
+      });
+
+      els.typeFilter.addEventListener('change', (e) => {
+        state.type = e.target.value;
+        render();
+      });
+
+      els.statusFilter.addEventListener('change', (e) => {
+        state.status = e.target.value;
+        render();
+      });
+
+      els.clearFiltersBtn.addEventListener('click', () => {
+        state.search = '';
+        state.range = 'all';
+        state.type = '';
+        state.status = '';
+        els.searchInput.value = '';
+        render();
+      });
+
+      // Veri menüsü
+      els.dataMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.dataMenu.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', () => {
+        els.dataMenu.classList.add('hidden');
+      });
+
+      els.openExcelImportBtn.addEventListener('click', openExcelModal);
+      els.menuExcelImportBtn.addEventListener('click', openExcelModal);
+      els.mobileExcelBtn.addEventListener('click', openExcelModal);
+      els.mobileAddBtn.addEventListener('click', () => openModal({ mode: 'new' }));
+      els.exportXlsxBtn.addEventListener('click', exportXlsx);
+      els.downloadTemplateBtn.addEventListener('click', downloadExcelTemplate);
+      els.modalTemplateBtn.addEventListener('click', downloadExcelTemplate);
+      els.exportCsvBtn.addEventListener('click', exportCsv);
+
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.view = btn.dataset.mobileView;
+          render();
+        });
+      });
+
+      els.closeExcelModalBtn.addEventListener('click', closeExcelModal);
+      els.cancelExcelModalBtn.addEventListener('click', closeExcelModal);
+      els.excelModal.addEventListener('click', (e) => {
+        if (e.target === els.excelModal) closeExcelModal();
+      });
+      els.excelClearFileBtn.addEventListener('click', resetExcelModal);
+      els.excelSheetSelect.addEventListener('change', (e) => loadWorksheet(e.target.value));
+      els.excelFileInput.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f) handleExcelFile(f);
+      });
+
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        els.excelDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.excelDropZone.classList.add('border-emerald-500', 'bg-emerald-50');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evtName) => {
+        els.excelDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.excelDropZone.classList.remove('border-emerald-500', 'bg-emerald-50');
+        });
+      });
+      els.excelDropZone.addEventListener('drop', (e) => {
+        const f = e.dataTransfer?.files?.[0];
+        if (f) handleExcelFile(f);
+      });
+
+      els.confirmExcelImportBtn.addEventListener('click', () => {
+        const imported = buildHearingsFromExcel();
+        if (!imported.length) return;
+        const mode = document.querySelector('input[name="excelImportMode"]:checked')?.value || 'append';
+        if (mode === 'replace') {
+          state.hearings = imported;
+        } else {
+          state.hearings = state.hearings.concat(imported);
+        }
+        saveHearings();
+        closeExcelModal();
+        state.view = 'list';
+        render();
+        showToast(`${imported.length} duruşma Excel’den içe aktarıldı.`);
+      });
+      els.exportJsonBtn.addEventListener('click', exportJson);
+      els.printBtn.addEventListener('click', () => {
+        state.view = 'list';
+        render();
+        setTimeout(() => window.print(), 100);
+      });
+
+      els.importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed)) throw new Error('Geçersiz format');
+            const valid = parsed.filter((item) => item && item.date && item.caseNo && item.court);
+            state.hearings = valid.map((item) => ({
+              id: item.id || uid(),
+              date: item.date,
+              time: item.time || '09:30',
+              caseNo: item.caseNo,
+              court: item.court,
+              courthouse: item.courthouse || '',
+              room: item.room || '',
+              client: item.client || '',
+              clientRole: item.clientRole || 'Davacı',
+              opponent: item.opponent || '',
+              type: HEARING_TYPES.includes(item.type) ? item.type : 'Diğer',
+              status: STATUSES.includes(item.status) ? item.status : 'Planlandı',
+              lawyer: item.lawyer || '',
+              priority: ['normal', 'high', 'urgent'].includes(item.priority) ? item.priority : 'normal',
+              notes: item.notes || '',
+              checklist: Array.isArray(item.checklist) ? item.checklist : []
+            }));
+            saveHearings();
+            render();
+            showToast(`${state.hearings.length} duruşma kaydı yüklendi.`);
+          } catch (err) {
+            showToast('Yedek dosyası okunamadı. Geçerli bir JSON seçin.', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      els.resetDemoBtn.addEventListener('click', () => {
+        openConfirm(
+          'Örnek veriler yüklensin mi?',
+          'Mevcut duruşma listenizin yerine örnek İzmir adliyesi duruşma kayıtları yüklenecektir.',
+          () => {
+            state.hearings = buildDemoHearings();
+            saveHearings();
+            closeDetail();
+            render();
+            showToast('Örnek duruşma kayıtları yüklendi.');
+          }
+        );
+      });
+
+      els.clearAllBtn.addEventListener('click', () => {
+        openConfirm(
+          'Tüm kayıtlar silinsin mi?',
+          'Ajandadaki tüm duruşmalar kalıcı olarak silinecek. İsterseniz önce JSON yedeği alabilirsiniz.',
+          () => {
+            state.hearings = [];
+            saveHearings();
+            closeDetail();
+            render();
+            showToast('Tüm duruşma kayıtları silindi.', 'info');
+          }
+        );
+      });
+
+      // Modal işlemleri
+      els.addHearingBtn.addEventListener('click', () => openModal({ mode: 'new' }));
+      els.closeModalBtn.addEventListener('click', closeModal);
+      els.cancelModalBtn.addEventListener('click', closeModal);
+      els.hearingModal.addEventListener('click', (e) => {
+        if (e.target === els.hearingModal) closeModal();
+      });
+
+      els.hearingForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editingId = els.editingId.value;
+        const rescheduleFromId = els.rescheduleFromId.value;
+
+        const checklistLines = els.fChecklist.value
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const existing = editingId ? state.hearings.find((x) => x.id === editingId) : null;
+        const prevChecklistMap = new Map();
+        if (existing && Array.isArray(existing.checklist)) {
+          existing.checklist.forEach((c) => prevChecklistMap.set(c.text, c));
+        }
+
+        const checklist = checklistLines.map((text) => {
+          const match = prevChecklistMap.get(text);
+          return match ? { ...match } : { id: uid(), text, done: false };
+        });
+
+        const payload = {
+          id: editingId || uid(),
+          date: els.fDate.value,
+          time: els.fTime.value,
+          caseNo: els.fCaseNo.value.trim(),
+          type: els.fType.value,
+          court: els.fCourt.value.trim(),
+          courthouse: els.fCourthouse.value.trim(),
+          room: els.fRoom.value.trim(),
+          client: els.fClient.value.trim(),
+          clientRole: els.fClientRole.value,
+          opponent: els.fOpponent.value.trim(),
+          lawyer: els.fLawyer.value.trim(),
+          status: els.fStatus.value,
+          priority: els.fPriority.value,
+          notes: els.fNotes.value.trim(),
+          checklist
+        };
+
+        if (editingId && existing) {
+          Object.assign(existing, payload);
+          showToast('Duruşma güncellendi.');
+        } else {
+          if (rescheduleFromId) {
+            const oldH = state.hearings.find((x) => x.id === rescheduleFromId);
+            if (oldH) oldH.status = 'Ertelendi';
+          }
+          state.hearings.push(payload);
+          showToast(rescheduleFromId ? 'Duruşma ertelendi ve yeni gün eklendi.' : 'Yeni duruşma eklendi.');
+        }
+
+        saveHearings();
+        closeModal();
+        if (state.view === 'calendar') {
+          state.selectedCalDate = payload.date;
+          const dObj = parseIsoDate(payload.date);
+          state.calYear = dObj.getFullYear();
+          state.calMonth = dObj.getMonth();
+        }
+        render();
+      });
+
+      // İçerik alanı event delegation
+      els.viewContainer.addEventListener('click', (e) => {
+        const emptyBtn = e.target.closest('#emptyAddBtn');
+        if (emptyBtn) {
+          openModal({ mode: 'new' });
+          return;
+        }
+
+        const quickEdit = e.target.closest('[data-quick-edit]');
+        if (quickEdit) {
+          e.stopPropagation();
+          const h = state.hearings.find((x) => x.id === quickEdit.dataset.quickEdit);
+          if (h) openModal({ mode: 'edit', hearing: h });
+          return;
+        }
+
+        const addDateBtn = e.target.closest('[data-add-date]');
+        if (addDateBtn) {
+          e.stopPropagation();
+          openModal({ mode: 'new', defaultDate: addDateBtn.dataset.addDate });
+          return;
+        }
+
+        const openBtn = e.target.closest('[data-open-id]');
+        if (openBtn) {
+          openDetail(openBtn.dataset.openId);
+          return;
+        }
+
+        const calCell = e.target.closest('[data-cal-date]');
+        if (calCell) {
+          state.selectedCalDate = calCell.dataset.calDate;
+          const dObj = parseIsoDate(state.selectedCalDate);
+          state.calYear = dObj.getFullYear();
+          state.calMonth = dObj.getMonth();
+          render();
+          return;
+        }
+
+        if (e.target.closest('#prevWeekBtn')) {
+          state.weekStart = addDays(state.weekStart, -7);
+          render();
+          return;
+        }
+        if (e.target.closest('#nextWeekBtn')) {
+          state.weekStart = addDays(state.weekStart, 7);
+          render();
+          return;
+        }
+        if (e.target.closest('#todayWeekBtn')) {
+          state.weekStart = getMondayOfWeek(todayDate);
+          render();
+          return;
+        }
+        if (e.target.closest('#prevMonthBtn')) {
+          state.calMonth--;
+          if (state.calMonth < 0) {
+            state.calMonth = 11;
+            state.calYear--;
+          }
+          render();
+          return;
+        }
+        if (e.target.closest('#nextMonthBtn')) {
+          state.calMonth++;
+          if (state.calMonth > 11) {
+            state.calMonth = 0;
+            state.calYear++;
+          }
+          render();
+          return;
+        }
+        if (e.target.closest('#todayMonthBtn')) {
+          state.calYear = todayDate.getFullYear();
+          state.calMonth = todayDate.getMonth();
+          state.selectedCalDate = toIsoDate(todayDate);
+          render();
+        }
+      });
+
+      // Detay yan panel işlemleri
+      els.closeDetailBtn.addEventListener('click', closeDetail);
+      els.detailOverlay.addEventListener('click', (e) => {
+        if (e.target === els.detailOverlay) closeDetail();
+      });
+
+      els.detailBody.addEventListener('click', (e) => {
+        const h = state.hearings.find((x) => x.id === state.activeDetailId);
+        if (!h) return;
+
+        const stBtn = e.target.closest('[data-set-status]');
+        if (stBtn) {
+          h.status = stBtn.dataset.setStatus;
+          saveHearings();
+          render();
+          showToast(`Durum "${h.status}" olarak güncellendi.`);
+          return;
+        }
+
+        const delCheck = e.target.closest('[data-del-check]');
+        if (delCheck) {
+          e.preventDefault();
+          h.checklist = (h.checklist || []).filter((c) => c.id !== delCheck.dataset.delCheck);
+          saveHearings();
+          render();
+        }
+      });
+
+      els.detailBody.addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-toggle-check]');
+        if (!cb) return;
+        const h = state.hearings.find((x) => x.id === state.activeDetailId);
+        if (!h) return;
+        const item = (h.checklist || []).find((c) => c.id === cb.dataset.toggleCheck);
+        if (item) {
+          item.done = cb.checked;
+          saveHearings();
+          render();
+        }
+      });
+
+      els.detailCopyBtn.addEventListener('click', () => {
+        const h = state.hearings.find((x) => x.id === state.activeDetailId);
+        if (h) copyHearingText(h);
+      });
+
+      els.detailEditBtn.addEventListener('click', () => {
+        const h = state.hearings.find((x) => x.id === state.activeDetailId);
+        if (h) openModal({ mode: 'edit', hearing: h });
+      });
+
+      els.detailRescheduleBtn.addEventListener('click', () => {
+        const h = state.hearings.find((x) => x.id === state.activeDetailId);
+        if (h) openModal({ mode: 'reschedule', rescheduleFrom: h });
+      });
+
+      els.detailDeleteBtn.addEventListener('click', () => {
+        const h = state.hearings.find((x) => x.id === state.activeDetailId);
+        if (!h) return;
+        openConfirm(
+          'Duruşmayı sil',
+          `${h.caseNo} (${h.court}) duruşma kaydı silinecektir.`,
+          () => {
+            state.hearings = state.hearings.filter((x) => x.id !== h.id);
+            saveHearings();
+            closeDetail();
+            render();
+            showToast('Duruşma silindi.', 'info');
+          }
+        );
+      });
+
+      // Onay modalı
+      els.confirmCancelBtn.addEventListener('click', closeConfirm);
+      els.confirmOkBtn.addEventListener('click', () => {
+        const fn = state.pendingConfirm;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+      els.confirmModal.addEventListener('click', (e) => {
+        if (e.target === els.confirmModal) closeConfirm();
+      });
+
+      // ESC ile kapatma
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!els.confirmModal.classList.contains('hidden')) {
+          closeConfirm();
+        } else if (!els.excelModal.classList.contains('hidden')) {
+          closeExcelModal();
+        } else if (!els.hearingModal.classList.contains('hidden')) {
+          closeModal();
+        } else if (!els.detailOverlay.classList.contains('hidden')) {
+          closeDetail();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
